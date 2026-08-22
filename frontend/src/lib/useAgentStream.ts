@@ -38,6 +38,8 @@ interface StreamCallbacks {
   onProposals: (proposals: Proposal[]) => void;
   /** A port in the sandbox started serving. */
   onPreviewReady: (preview: { port: number; url: string }) => void;
+  /** A container came up or went away during the turn. */
+  onContainer: (container: { running: boolean; startedAt: number | null }) => void;
   /** Fires mid-turn, each time the agent rewrites its checklist. */
   onPlan: (plan: PlanStep[]) => void;
 }
@@ -212,6 +214,13 @@ export function useAgentStream(
 
       case "preview_ready":
         callbacksRef.current.onPreviewReady({ port: event.port, url: event.url });
+        break;
+
+      case "container":
+        callbacksRef.current.onContainer({
+          running: event.running,
+          startedAt: event.startedAt,
+        });
         break;
 
       case "workspace_changed":

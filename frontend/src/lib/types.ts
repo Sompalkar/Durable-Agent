@@ -246,6 +246,11 @@ export interface SessionSummary extends SessionListItem {
    * to it rather than showing an idle conversation with work happening behind it.
    */
   running: boolean;
+  /**
+   * Whether a container is up right now — a different question from `runtime`,
+   * which is only the policy. On demand still boots one whenever a task needs it.
+   */
+  container: { running: boolean; startedAt: number | null };
 }
 
 /** One entry in the model picker, with the prices that drive the cost meter. */
@@ -436,6 +441,8 @@ export type AgentEvent =
   | { type: "command_output"; id: string; chunk: string }
   /** Something in the sandbox is serving and can be opened in the browser. */
   | { type: "preview_ready"; port: number; url: string }
+  /** A container came up or went away — billable state worth showing live. */
+  | { type: "container"; running: boolean; startedAt: number | null }
   | { type: "turn_end"; stopReason: string | null; usage: TurnUsage }
   | { type: "error"; message: string };
 
