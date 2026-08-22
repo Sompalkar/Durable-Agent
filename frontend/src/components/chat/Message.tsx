@@ -85,26 +85,6 @@ function MessageAction({
   );
 }
 
-export function AssistantMessage({
-  text,
-  streaming = false,
-  children,
-}: {
-  text: string;
-  streaming?: boolean;
-  /** Tool timeline for this turn, rendered above the reply. */
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="animate-in space-y-2">
-      {children}
-      {text || streaming ? (
-        <MessageBody text={text} streaming={streaming} />
-      ) : null}
-    </div>
-  );
-}
-
 /** Splits text into fenced code blocks and prose. */
 export function MessageBody({
   text,

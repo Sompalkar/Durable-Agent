@@ -16,13 +16,12 @@ import {
 } from "@/lib/types";
 import { EmptyState, ErrorBanner } from "@/components/ui/Feedback";
 import { ClockIcon, SparkIcon } from "@/components/ui/icons";
-import { AssistantMessage, UserMessage } from "./Message";
+import { UserMessage } from "./Message";
 import { Composer } from "./Composer";
 import { PlanStrip } from "./PlanStrip";
 import { Proposals } from "./Proposals";
 import { TurnTimeline } from "./TurnTimeline";
 import { ThinkingPanel } from "./ThinkingPanel";
-import { ToolActivityList } from "./ToolActivityList";
 
 const SUGGESTIONS = [
   "Remember that I prefer TypeScript with strict mode, then tell me what you know about me.",
@@ -91,7 +90,7 @@ export function ChatPanel({
             />
           ) : null}
 
-          {messages.map((message) =>
+          {messages.map((message, position) =>
             message.role === "user" ? (
               <div key={message.id} className="space-y-1">
                 {message.trigger ? <TriggerBadge label={message.trigger} /> : null}
@@ -108,6 +107,10 @@ export function ChatPanel({
               <div key={message.id} className="animate-in space-y-2">
                 <TurnTimeline
                   sessionId={sessionId}
+                  // Wall time of the turn, taken from the two rows that bracket
+                  // it. Summing the tool durations would undercount by the time
+                  // the model spent thinking, which is most of it.
+                  durationMs={turnDuration(messages, position)}
                   segments={message.segments.map((segment) =>
                     segment.kind === "tool"
                       ? {
@@ -119,13 +122,22 @@ export function ChatPanel({
                 />
               </div>
             ) : (
-              // Older turns kept only text and a flat tool list.
-              <AssistantMessage key={message.id} text={message.text}>
-                <ToolActivityList
-                  activities={(message.tools ?? []).map(toolRecordToActivity)}
+              // Older turns kept only text and a flat tool list, which is the
+              // shape this produced anyway: every tool, then the reply. Read
+              // back as segments so they fold and render like every other turn.
+              <div key={message.id} className="animate-in">
+                <TurnTimeline
                   sessionId={sessionId}
+                  durationMs={turnDuration(messages, position)}
+                  segments={[
+                    ...(message.tools ?? []).map((tool) => ({
+                      kind: "tool" as const,
+                      activity: toolRecordToActivity(tool),
+                    })),
+                    ...(message.text ? [{ kind: "text" as const, text: message.text }] : []),
+                  ]}
                 />
-              </AssistantMessage>
+              </div>
             ),
           )}
 
@@ -178,6 +190,19 @@ export function ChatPanel({
       />
     </section>
   );
+}
+
+/**
+ * How long the turn took, measured from the message that started it.
+ *
+ * Returns undefined rather than a guess when the pair is not there — an
+ * unlabelled fold is better than a wrong number.
+ */
+function turnDuration(messages: TranscriptMessage[], position: number): number | undefined {
+  const previous = messages[position - 1];
+  if (!previous || previous.role !== "user") return undefined;
+  const span = messages[position].createdAt - previous.createdAt;
+  return span > 0 ? span : undefined;
 }
 
 /** Marks a turn that a background schedule started rather than the user. */
