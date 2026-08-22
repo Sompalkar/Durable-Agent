@@ -24,13 +24,14 @@ import { AccountMenu } from "@/components/auth/AccountMenu";
 import { useLeftPanel } from "@/components/layout/left-panel";
 import { IconButton } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/Feedback";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import {
   CloseIcon,
+  HomeIcon,
   PanelIcon,
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  SparkIcon,
   TrashIcon,
 } from "@/components/ui/icons";
 
@@ -121,10 +122,21 @@ export function SessionSidebar() {
 
   return (
     <aside className="flex h-full w-[17.5rem] shrink-0 flex-col border-r border-line bg-sidebar">
-      <header className="flex items-center gap-1 px-2.5 pb-1 pt-2.5">
-        <div className="min-w-0 flex-1">
-          <AccountMenu />
-        </div>
+      <header className="flex items-center gap-2 px-2.5 pb-1.5 pt-3">
+        {/* Identity of the product, not of the user — the account moved to the
+            foot, where every other tool puts it and where the menu has room to
+            open. */}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent">
+          <SparkIcon className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-[13.5px] font-semibold tracking-tight text-ink">
+            Durable Agent
+          </span>
+          <span className="block truncate text-[11px] text-ink-faint">
+            Cloud coding agent
+          </span>
+        </span>
         {sessions.length >= SEARCHABLE_AT ? (
           <IconButton
             label="Search sessions"
@@ -163,14 +175,17 @@ export function SessionSidebar() {
         </div>
       ) : null}
 
-      <div className="space-y-0.5 px-2.5 py-1.5">
+      <div className="px-2.5 pb-1 pt-1.5">
+        {/* Raised into a card because it is the one thing on this rail that
+            creates something. Everything below it only navigates. */}
         <button
           onClick={createSession}
           disabled={creating}
           className={classNames(
-            "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left",
-            "text-[13.5px] font-medium text-ink transition-colors",
-            "hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50",
+            "flex w-full items-center gap-2.5 rounded-xl border border-line bg-panel px-2.5 py-2 text-left",
+            "text-[13.5px] font-medium text-ink shadow-soft transition-colors",
+            "hover:border-line-strong hover:bg-hover",
+            "disabled:cursor-not-allowed disabled:opacity-50",
           )}
         >
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent/12 text-accent">
@@ -178,13 +193,24 @@ export function SessionSidebar() {
           </span>
           {creating ? "Creating…" : "New session"}
         </button>
+      </div>
 
-        <NavRow
-          href="/settings"
-          active={pathname === "/settings"}
-          icon={<SettingsIcon className="h-3.5 w-3.5" />}
-          label="Settings & usage"
-        />
+      <div className="px-2.5 pb-1 pt-2.5">
+        <SidebarLabel>Menu</SidebarLabel>
+        <div className="space-y-px">
+          <NavRow
+            href="/sessions"
+            active={pathname === "/sessions"}
+            icon={<HomeIcon className="h-3.5 w-3.5" />}
+            label="Home"
+          />
+          <NavRow
+            href="/settings"
+            active={pathname === "/settings"}
+            icon={<SettingsIcon className="h-3.5 w-3.5" />}
+            label="Settings & usage"
+          />
+        </div>
       </div>
 
       {error ? (
@@ -210,9 +236,7 @@ export function SessionSidebar() {
 
         {groups.map(({ label, items }) => (
           <section key={label} className="pt-3 first:pt-1">
-            <h2 className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.07em] text-ink-faint">
-              {label}
-            </h2>
+            <SidebarLabel>{label}</SidebarLabel>
             <ul className="space-y-px">
               {items.map((session) => {
                 const active = session.id === activeId;
@@ -264,14 +288,19 @@ export function SessionSidebar() {
         ))}
       </nav>
 
-      <footer className="space-y-2 border-t border-line px-2.5 py-2.5">
-        <ThemeToggle variant="segmented" />
-        <p className="flex items-center gap-1.5 px-1 text-[11px] leading-relaxed text-ink-faint">
-          <span className="pulse-dot h-1.5 w-1.5 shrink-0 rounded-full bg-positive" />
-          Nothing runs between your messages.
-        </p>
+      <footer className="border-t border-line px-2.5 py-2.5">
+        <AccountMenu direction="up" />
       </footer>
     </aside>
+  );
+}
+
+/** Section heading. One size and one weight for every group on the rail. */
+function SidebarLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+      {children}
+    </h2>
   );
 }
 
