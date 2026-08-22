@@ -104,6 +104,15 @@ export interface SessionSummary {
 	 * work quietly happening behind it.
 	 */
 	running: boolean;
+	/**
+	 * Whether a container is currently up for this session.
+	 *
+	 * Separate from `runtime`, which is the policy the user chose. On the
+	 * on-demand runtime a container is still booted whenever a task needs one —
+	 * so "which mode am I in" and "is something running right now" are two
+	 * different questions, and the header was only ever answering the first.
+	 */
+	container: { running: boolean; startedAt: number | null };
 }
 
 export interface SessionPreview {
@@ -253,6 +262,14 @@ export type AgentEvent =
 	| { type: 'command_output'; id: string; chunk: string }
 	/** Something in the sandbox is serving, and can be opened from the browser. */
 	| { type: 'preview_ready'; port: number; url: string }
+	/**
+	 * A container came up or went away.
+	 *
+	 * Sent because it is billable state the user cannot otherwise see: on the
+	 * on-demand runtime one is booted whenever a task needs it and destroyed when
+	 * the turn ends, and neither moment is visible from the mode they chose.
+	 */
+	| { type: 'container'; running: boolean; startedAt: number | null }
 	| { type: 'turn_end'; stopReason: string | null; usage: TurnUsage }
 	| { type: 'error'; message: string };
 

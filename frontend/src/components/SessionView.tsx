@@ -272,6 +272,13 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         ),
       [],
     ),
+    // Billable state, so it updates the moment it changes rather than waiting
+    // for the post-turn refresh — which used to race the container's teardown.
+    onContainer: useCallback(
+      (container: { running: boolean; startedAt: number | null }) =>
+        setSession((current) => (current ? { ...current, container } : current)),
+      [],
+    ),
     onProposals: useCallback((next: Proposal[]) => setProposals(next), []),
     onPlan: useCallback((next: PlanStep[]) => setPlan(next), []),
   });
@@ -460,6 +467,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             </div>
             <RuntimeSwitch
               runtime={session.runtime}
+              container={session.container}
               disabled={stream.streaming}
               onChange={(runtime) => configure({ runtime })}
             />
