@@ -6,6 +6,8 @@
  * function means it cannot be forgotten at a call site.
  */
 
+import { env } from '../config/env.js';
+
 export interface UserDoc {
 	/** Stable public id. Used as the Durable Object namespace, so it must not change. */
 	id: string;
@@ -75,6 +77,12 @@ export interface PublicUser {
 	createdAt: string;
 	plan: string;
 	creditsUsd: number;
+	/**
+	 * What this account started with, so the browser can show a balance as a
+	 * proportion rather than a bare number. Sent because the grant is
+	 * deployment configuration the browser has no other way to learn.
+	 */
+	creditsGrantUsd: number;
 	settings: UserSettings;
 	/** Enough for the UI to show connection state. Never the token itself. */
 	github: { login: string; scopes: string[]; connectedAt: string } | null;
@@ -90,6 +98,7 @@ export function toPublicUser(user: UserDoc): PublicUser {
 		// Rounded for display: fractions of a cent are noise, and the exact
 		// figure is a float that should not be shown raw.
 		creditsUsd: Math.max(0, Math.round(user.creditsUsd * 10_000) / 10_000),
+		creditsGrantUsd: env.SIGNUP_CREDITS_USD,
 		settings: user.settings,
 		github: user.github
 			? {
