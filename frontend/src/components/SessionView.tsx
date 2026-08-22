@@ -385,15 +385,30 @@ export function SessionView({ sessionId }: { sessionId: string }) {
    * writes several pieces of state at once, and doing that synchronously here
    * turns the first frame into a cascade — React rejects it outright. It also
    * reads better: the session appears, then the message lands in it.
+   *
+   * Two refs, and they are not the same guard. The message is taken from
+   * storage once and held, because `send` is rebuilt whenever the stream
+   * changes and each rebuild re-runs this effect — a second claim would find
+   * storage already empty. The *sent* flag is set inside the frame rather than
+   * when scheduling it, because a re-run cancels the pending frame: setting it
+   * up front meant the cancelled send was never retried and the opening message
+   * was silently dropped.
    */
+  const openingMessage = useRef<string | null>(null);
   const openingSent = useRef(false);
   useEffect(() => {
     if (!session || openingSent.current) return;
-    const opening = claimOpeningMessage(sessionId);
-    if (!opening) return;
-    openingSent.current = true;
 
-    const frame = requestAnimationFrame(() => send(opening));
+    if (openingMessage.current === null) {
+      openingMessage.current = claimOpeningMessage(sessionId) ?? "";
+    }
+    const opening = openingMessage.current;
+    if (!opening) return;
+
+    const frame = requestAnimationFrame(() => {
+      openingSent.current = true;
+      send(opening);
+    });
     return () => cancelAnimationFrame(frame);
   }, [session, sessionId, send]);
 
