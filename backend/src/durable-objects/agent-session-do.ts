@@ -374,6 +374,24 @@ export class AgentSessionDO extends DurableObject<Env> {
 			runtime: this.runtime(),
 			preview: this.preview(),
 			running: this.running,
+			container: this.containerState(),
+		};
+	}
+
+	/**
+	 * Whether a container is up right now, read from meta alone.
+	 *
+	 * Deliberately not `sandboxStatus()`, which lists processes and ports by
+	 * running commands *inside* the container — that costs real money and is why
+	 * it is only polled while a panel showing it is open. The header needs one
+	 * bit, and the object already knows it: an id is recorded when a container
+	 * boots and deleted when it is disposed.
+	 */
+	private containerState(): { running: boolean; startedAt: number | null } {
+		if (!this.getMeta('sandboxId')) return { running: false, startedAt: null };
+		return {
+			running: true,
+			startedAt: Number(this.getMeta('sandboxStartedAt') ?? 0) || null,
 		};
 	}
 
@@ -1295,8 +1313,10 @@ export class AgentSessionDO extends DurableObject<Env> {
 			sandboxId: this.getMeta('sandboxId') ?? undefined,
 			keepWarm: keepsSandboxWarm(this.runtime()),
 			onSandboxCreated: (id) => {
+				const startedAt = Date.now();
 				this.setMeta('sandboxId', id);
-				this.setMeta('sandboxStartedAt', String(Date.now()));
+				this.setMeta('sandboxStartedAt', String(startedAt));
+				observe({ type: 'container', running: true, startedAt });
 			},
 		});
 
@@ -1372,7 +1392,15 @@ export class AgentSessionDO extends DurableObject<Env> {
 		// backstop for a session nobody comes back to.
 		if (context.sandbox && !keepsSandboxWarm(this.runtime())) {
 			await context.sandbox.dispose().catch(() => {});
-			this.ctx.storage.sql.exec("DELETE FROM meta WHERE key = 'sandboxId'");
+			// Both keys: leaving the start time behind would have the object
+			// claiming an uptime for a container that no longer exists.
+			this.ctx.storage.sql.exec(
+				"DELETE FROM meta WHERE key IN ('sandboxId', 'sandboxStartedAt')",
+			);
+			// After turn_end, deliberately. The browser refreshes the session as
+			// the turn settles, and that read would otherwise race this disposal
+			// and leave the header claiming a container is still running.
+			observe({ type: 'container', running: false, startedAt: null });
 		}
 
 		// Priced per model, then summed. A routed turn runs on more than one, and
