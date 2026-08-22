@@ -554,6 +554,14 @@ export class AgentSessionDO extends DurableObject<Env> {
 		this.ctx.storage.sql.exec('DELETE FROM transcript WHERE id >= ?1', messageId);
 		this.ctx.storage.sql.exec('DELETE FROM messages WHERE id >= ?1', point.contextCutoff);
 
+		// On the sandbox runtime the files the agent actually reads live in a
+		// container, which this rewind did not touch — and a container with
+		// content in it is never re-hydrated. Dropping it means the next turn
+		// boots a fresh one from the workspace as it now stands, which costs a
+		// couple of seconds and avoids an agent working against files its own
+		// history no longer explains.
+		await this.disposeSandbox();
+
 		// Both describe work that no longer exists in this conversation.
 		this.setMeta('plan', '[]');
 		this.setMeta('proposals', '[]');
