@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { claimOpeningMessage } from "@/lib/opening-message";
 import { classNames } from "@/lib/format";
 import type {
   ModelOption,
@@ -363,6 +364,30 @@ export function SessionView({ sessionId }: { sessionId: string }) {
     },
     [stream],
   );
+
+  /**
+   * Send the task the launcher handed over, once.
+   *
+   * Claimed rather than read, so a reload cannot re-send it, and guarded as
+   * well because `send` is rebuilt on every render that changes the stream.
+   * Waits for the session to load: sending before the transcript arrives would
+   * render the reply above the message that caused it.
+   *
+   * Fired after the next paint rather than inside the effect. Starting a turn
+   * writes several pieces of state at once, and doing that synchronously here
+   * turns the first frame into a cascade — React rejects it outright. It also
+   * reads better: the session appears, then the message lands in it.
+   */
+  const openingSent = useRef(false);
+  useEffect(() => {
+    if (!session || openingSent.current) return;
+    const opening = claimOpeningMessage(sessionId);
+    if (!opening) return;
+    openingSent.current = true;
+
+    const frame = requestAnimationFrame(() => send(opening));
+    return () => cancelAnimationFrame(frame);
+  }, [session, sessionId, send]);
 
   if (loadError) {
     return (
