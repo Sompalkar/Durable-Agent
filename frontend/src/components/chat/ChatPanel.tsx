@@ -78,6 +78,7 @@ export function ChatPanel({
                 <div className="grid gap-2 pt-2 sm:grid-cols-3">
                   {SUGGESTIONS.map((suggestion) => (
                     <button
+                      type="button"
                       key={suggestion}
                       onClick={() => onSend(suggestion)}
                       className="rounded-xl border border-line bg-panel px-3.5 py-3 text-left text-[13px] leading-relaxed text-ink-soft shadow-soft transition-colors hover:border-line-strong hover:bg-hover hover:text-ink"

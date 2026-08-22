@@ -110,6 +110,7 @@ export function BackgroundActivity({ onChanged }: { onChanged: () => void }) {
       </p>
 
       <button
+        type="button"
         onClick={pauseAll}
         disabled={pausing}
         className={classNames(

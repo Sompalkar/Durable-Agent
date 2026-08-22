@@ -114,6 +114,7 @@ export function HomeDashboard() {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
       <header className="flex h-13 shrink-0 items-center gap-1.5 border-b border-line px-2 sm:px-3">
         <button
+          type="button"
           onClick={leftPanel.toggle}
           aria-label="Toggle sessions"
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-hover hover:text-ink"

@@ -75,6 +75,7 @@ function MessageAction({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={title}
       className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-ink-faint transition-colors hover:bg-hover hover:text-ink"

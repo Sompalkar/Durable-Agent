@@ -180,6 +180,7 @@ export function SessionSidebar() {
         {/* Raised into a card because it is the one thing on this rail that
             creates something. Everything below it only navigates. */}
         <button
+          type="button"
           onClick={createSession}
           disabled={creating}
           className={classNames(

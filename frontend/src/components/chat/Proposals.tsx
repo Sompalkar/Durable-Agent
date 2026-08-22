@@ -31,6 +31,7 @@ export function Proposals({
       <div className="flex flex-col gap-1.5">
         {proposals.map((proposal) => (
           <button
+            type="button"
             key={proposal.title}
             disabled={disabled}
             onClick={() => onPick(proposal.prompt)}

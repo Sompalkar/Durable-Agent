@@ -113,6 +113,7 @@ export function Composer({
 
           {streaming ? (
             <button
+              type="button"
               onClick={onStop}
               disabled={stopping}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-raised px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:text-ink-faint disabled:hover:border-line disabled:hover:bg-raised"
@@ -124,6 +125,7 @@ export function Composer({
             </button>
           ) : (
             <button
+              type="button"
               onClick={submit}
               disabled={!value.trim() || disabled}
               aria-label="Send message"

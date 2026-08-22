@@ -77,6 +77,7 @@ function PortRow({
       <span className="pulse-dot h-1.5 w-1.5 shrink-0 rounded-full bg-positive" />
 
       <button
+        type="button"
         onClick={() => onOpen(entry.port)}
         className={classNames(
           "shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] transition-colors",

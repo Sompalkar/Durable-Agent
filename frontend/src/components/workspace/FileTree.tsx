@@ -47,6 +47,7 @@ export function FileTree({
         ) : (
           <li key={node.path}>
             <button
+              type="button"
               onClick={() => onSelect(node.path)}
               style={{ paddingLeft: `${node.depth * 12 + 8}px` }}
               className={classNames(

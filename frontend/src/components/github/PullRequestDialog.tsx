@@ -161,6 +161,7 @@ function ChangedFile({ sessionId, path }: { sessionId: string; path: string }) {
   return (
     <li>
       <button
+        type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={classNames(

@@ -116,6 +116,7 @@ export function FileViewer({
             so a stray first click does not leave a live delete button waiting. */}
         {confirmDelete ? (
           <button
+            type="button"
             onClick={() => void onDelete()}
             className="shrink-0 rounded-lg border border-negative/40 bg-negative/10 px-2 py-1 text-[11px] font-medium text-negative transition-colors hover:bg-negative/20"
           >
@@ -144,6 +145,7 @@ export function FileViewer({
             {revisions.map((revision) => (
               <li key={revision.version}>
                 <button
+                  type="button"
                   onClick={() => void compare(revision.version)}
                   className={classNames(
                     "flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left font-mono text-[12px] transition-colors",
@@ -176,6 +178,7 @@ export function FileViewer({
               v{diff.version} → v{file.version}
             </span>
             <button
+              type="button"
               onClick={() => setDiff(null)}
               className="ml-auto text-[11px] font-medium text-ink-faint hover:text-ink"
             >

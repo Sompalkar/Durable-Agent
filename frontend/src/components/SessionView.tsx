@@ -427,6 +427,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex h-13 shrink-0 items-center gap-1.5 border-b border-line bg-canvas px-2 sm:px-3">
           <button
+            type="button"
             onClick={leftPanel.toggle}
             aria-label="Toggle sessions"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-hover hover:text-ink"
@@ -463,6 +464,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               onChange={(runtime) => configure({ runtime })}
             />
             <button
+              type="button"
               onClick={toggleRail}
               aria-label="Toggle agent panel"
               title="Files, memory, skills, and agents"

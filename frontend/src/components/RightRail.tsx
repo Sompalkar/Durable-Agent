@@ -151,6 +151,7 @@ export function RightRail({
             const selected = tab === id;
             return (
               <button
+                type="button"
                 key={id}
                 role="tab"
                 aria-selected={selected}
@@ -183,6 +184,7 @@ export function RightRail({
         </nav>
         {onClose ? (
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close agent panel"
             title="Close panel"

@@ -48,6 +48,7 @@ export function PlanStrip({
     <div className="shrink-0 bg-canvas px-3 pt-2 sm:px-4">
       <div className="mx-auto max-w-3xl rounded-xl border border-line bg-panel px-3">
         <button
+          type="button"
           onClick={() => setOverride(!open)}
           aria-expanded={open}
           className="flex w-full items-center gap-2.5 py-2 text-left"

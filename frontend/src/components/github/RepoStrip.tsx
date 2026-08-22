@@ -142,6 +142,7 @@ export function RepoStrip({
             than in the Memory tab because it belongs to the repository, not to
             the user — and because watching it grow is the point. */}
         <button
+          type="button"
           onClick={() => setShowKnowledge((value) => !value)}
           aria-expanded={showKnowledge}
           className="flex w-full items-center gap-1.5 pt-0.5 text-left text-[11px] text-ink-faint transition-colors hover:text-ink-soft"
@@ -160,6 +161,7 @@ export function RepoStrip({
                   {fact.content}
                 </span>
                 <button
+                  type="button"
                   onClick={() => void repo.forget(fact.id)}
                   aria-label="Forget this"
                   title="Forget this"

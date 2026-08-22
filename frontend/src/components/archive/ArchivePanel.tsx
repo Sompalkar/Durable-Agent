@@ -80,6 +80,7 @@ function TurnRow({ turn, index }: { turn: ArchivedTurn; index: number }) {
   return (
     <li>
       <button
+        type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={classNames(

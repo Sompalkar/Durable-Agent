@@ -1,5 +1,16 @@
 import { classNames } from "@/lib/format";
 
+/**
+ * A button with no `type` is a submit button.
+ *
+ * That is the HTML default, and it means dropping any ordinary control inside
+ * a form turns it into one — the form submits, the page reloads, and nothing
+ * about the markup hints at why. Every button here defaults to "button"; the
+ * handful that genuinely submit say so explicitly, which is the way round it
+ * should have been all along.
+ */
+const DEFAULT_TYPE = "button" as const;
+
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
 
@@ -29,10 +40,12 @@ export function Button({
   variant = "secondary",
   size = "md",
   className,
+  type = DEFAULT_TYPE,
   ...props
 }: ButtonProps) {
   return (
     <button
+      type={type}
       className={classNames(
         "inline-flex items-center justify-center rounded-lg font-medium",
         "transition-colors duration-150 disabled:cursor-not-allowed",
@@ -56,10 +69,12 @@ export function IconButton({
   variant = "ghost",
   className,
   children,
+  type = DEFAULT_TYPE,
   ...props
 }: IconButtonProps) {
   return (
     <button
+      type={type}
       aria-label={label}
       title={label}
       className={classNames(

@@ -120,6 +120,7 @@ export function PreviewPanel({
         </a>
 
         <button
+          type="button"
           onClick={() => setReloadKey((value) => value + 1)}
           className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-ink-soft transition-colors hover:bg-hover hover:text-ink"
         >
