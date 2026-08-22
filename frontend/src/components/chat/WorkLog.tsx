@@ -3,11 +3,11 @@
 /**
  * A turn, rendered as the work followed by the answer.
  *
- * While the turn runs, every step is visible — that is the whole value of
- * watching. Once it finishes, the steps fold behind a single line and the reply
- * is what remains, because a settled transcript is something you read rather
- * than something you monitor. Reopening is one click, and the ordering inside
- * is never lost.
+ * The steps stay on screen, during the turn and after it. Folding them away by
+ * default made a turn that took four minutes and thirteen steps look like it
+ * had done nothing, which is exactly backwards: the work is the thing worth
+ * seeing. The header collapses it for anyone rereading a long conversation, and
+ * says how long and how many steps either way.
  *
  * Trailing prose stays outside the fold: the model's closing summary is the
  * answer to the question, not part of the work.
@@ -38,7 +38,13 @@ export function WorkLog({
   const answer = segments.slice(split + 1);
 
   const hasWork = work.some((segment) => segment.kind === "tool");
-  const [open, setOpen] = useState(false);
+  const steps = work.filter((segment) => segment.kind === "tool").length;
+
+  // Open by default. Hiding the work makes a turn that took four minutes and
+  // thirteen steps look like it did nothing — and the work is the part worth
+  // seeing here. Collapsing stays available for anyone rereading a long
+  // conversation, which is the case that actually wants the quiet version.
+  const [open, setOpen] = useState(true);
   const showWork = streaming || open;
 
   return (
@@ -54,7 +60,10 @@ export function WorkLog({
             {streaming ? (
               <span className="shimmer-text">Working</span>
             ) : (
-              <span>{durationMs ? `Worked for ${describeSpan(durationMs)}` : "Worked"}</span>
+              // The step count carries the weight of the turn when the steps
+              // themselves are hidden, so a collapsed turn still says how much
+              // happened rather than only how long it took.
+              <span>{describeWork(durationMs, steps)}</span>
             )}
             {!streaming ? (
               <ChevronIcon
@@ -121,6 +130,11 @@ function lastWorkIndex(segments: TurnSegment[]): number {
     if (segments[index].kind === "tool") return index;
   }
   return -1;
+}
+
+function describeWork(durationMs: number | undefined, steps: number): string {
+  const span = durationMs ? `Worked for ${describeSpan(durationMs)}` : "Worked";
+  return `${span} · ${steps} step${steps === 1 ? "" : "s"}`;
 }
 
 function describeSpan(ms: number): string {
