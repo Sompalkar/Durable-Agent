@@ -38,6 +38,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { ModelPicker } from "@/components/chat/ModelPicker";
+import { EffortPicker } from "@/components/chat/EffortPicker";
 import { RuntimeSwitch } from "@/components/chat/RuntimeSwitch";
 import { UsageMeter } from "@/components/chat/UsageMeter";
 import { BackgroundActivity } from "@/components/BackgroundActivity";
@@ -497,14 +498,23 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           onFork={(messageId) => void fork(messageId)}
           composerControls={
             models.length > 0 ? (
-              <ModelPicker
-                models={models}
-                efforts={efforts}
-                model={session.model}
-                effort={session.effort}
-                disabled={stream.streaming}
-                onChange={(next) => void configure(next)}
-              />
+              // Two controls, not one menu: the model and how hard it thinks
+              // are separate decisions, and people change the second far more
+              // often than the first.
+              <div className="flex min-w-0 items-center gap-1.5">
+                <ModelPicker
+                  models={models}
+                  model={session.model}
+                  disabled={stream.streaming}
+                  onChange={(next) => void configure(next)}
+                />
+                <EffortPicker
+                  efforts={efforts}
+                  effort={session.effort}
+                  disabled={stream.streaming}
+                  onChange={(next) => void configure(next)}
+                />
+              </div>
             ) : null
           }
         />
