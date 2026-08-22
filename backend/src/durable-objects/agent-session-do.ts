@@ -28,6 +28,7 @@ import {
 } from '../agent/models';
 import { createSandbox, type SandboxProvider } from '../agent/sandbox';
 import { recordForReplay } from '../agent/replay';
+import { resolveForkPoint, type ForkPoint } from './fork-point';
 import { DEFAULT_RUNTIME, isRuntime, keepsSandboxWarm, type Runtime } from '../agent/runtime';
 import type { SandboxStatus, SessionPreview, ShellEvent } from '../types';
 import { SandboxWorkspace } from '../agent/workspace/sandbox-workspace';
@@ -496,15 +497,13 @@ export class AgentSessionDO extends DurableObject<Env> {
 	 * exactly one to each, which makes the nth user message the same event in
 	 * both.
 	 */
-	private forkPoint(messageId: number): { timestamp: number; contextCutoff: number } | null {
+	private forkPoint(messageId: number): ForkPoint | null {
 		const [target] = this.ctx.storage.sql
 			.exec<{ role: string; created_at: number }>(
 				'SELECT role, created_at FROM transcript WHERE id = ?1',
 				messageId,
 			)
 			.toArray();
-		// Only a user message is a point the conversation could restart from.
-		if (!target || target.role !== 'user') return null;
 
 		const [preceding] = this.ctx.storage.sql
 			.exec<{ count: number }>(
@@ -513,16 +512,14 @@ export class AgentSessionDO extends DurableObject<Env> {
 			)
 			.toArray();
 
-		const userRows = this.ctx.storage.sql
-			.exec<{ id: number }>("SELECT id FROM messages WHERE role = 'user' ORDER BY id")
-			.toArray();
-
-		const cutoff = userRows[preceding?.count ?? 0];
-		// The two tables disagree, which should not happen. Refusing is the only
-		// safe answer: truncating on a guess would corrupt the model's context.
-		if (!cutoff) return null;
-
-		return { timestamp: target.created_at, contextCutoff: cutoff.id };
+		return resolveForkPoint({
+			target: target ? { role: target.role, createdAt: target.created_at } : undefined,
+			precedingUserMessages: preceding?.count ?? 0,
+			contextUserIds: this.ctx.storage.sql
+				.exec<{ id: number }>("SELECT id FROM messages WHERE role = 'user' ORDER BY id")
+				.toArray()
+				.map((row) => row.id),
+		});
 	}
 
 	/**
