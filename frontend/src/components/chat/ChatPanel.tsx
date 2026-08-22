@@ -91,7 +91,7 @@ export function ChatPanel({
             />
           ) : null}
 
-          {messages.map((message) =>
+          {messages.map((message, position) =>
             message.role === "user" ? (
               <div key={message.id} className="space-y-1">
                 {message.trigger ? <TriggerBadge label={message.trigger} /> : null}
@@ -108,6 +108,10 @@ export function ChatPanel({
               <div key={message.id} className="animate-in space-y-2">
                 <TurnTimeline
                   sessionId={sessionId}
+                  // Wall time of the turn, taken from the two rows that bracket
+                  // it. Summing the tool durations would undercount by the time
+                  // the model spent thinking, which is most of it.
+                  durationMs={turnDuration(messages, position)}
                   segments={message.segments.map((segment) =>
                     segment.kind === "tool"
                       ? {
@@ -178,6 +182,19 @@ export function ChatPanel({
       />
     </section>
   );
+}
+
+/**
+ * How long the turn took, measured from the message that started it.
+ *
+ * Returns undefined rather than a guess when the pair is not there — an
+ * unlabelled fold is better than a wrong number.
+ */
+function turnDuration(messages: TranscriptMessage[], position: number): number | undefined {
+  const previous = messages[position - 1];
+  if (!previous || previous.role !== "user") return undefined;
+  const span = messages[position].createdAt - previous.createdAt;
+  return span > 0 ? span : undefined;
 }
 
 /** Marks a turn that a background schedule started rather than the user. */

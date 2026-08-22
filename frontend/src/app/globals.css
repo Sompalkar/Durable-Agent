@@ -314,3 +314,63 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .cursor-blink { animation: none; }
 }
+
+/*
+ * A verb that is happening right now.
+ *
+ * A spinner says "something is running"; a moving highlight on the word itself
+ * says which thing. It replaces the text colour, so it must always be paired
+ * with a real colour for reduced motion below.
+ */
+@keyframes shimmer-text {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.shimmer-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-ink-faint) 0%,
+    var(--color-ink) 45%,
+    var(--color-ink-faint) 90%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-text 1.6s linear infinite;
+}
+
+/* A ring, not dots: at 12px a ring still reads as "in progress". */
+@keyframes step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.step-spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid color-mix(in oklab, var(--color-ink) 20%, transparent);
+  border-top-color: var(--color-ink-soft);
+  border-radius: 999px;
+  animation: step-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-text {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: var(--color-ink-soft);
+    color: var(--color-ink-soft);
+  }
+
+  .step-spinner {
+    animation: none;
+  }
+}

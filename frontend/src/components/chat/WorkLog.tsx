@@ -1,0 +1,131 @@
+"use client";
+
+/**
+ * A turn, rendered as the work followed by the answer.
+ *
+ * While the turn runs, every step is visible — that is the whole value of
+ * watching. Once it finishes, the steps fold behind a single line and the reply
+ * is what remains, because a settled transcript is something you read rather
+ * than something you monitor. Reopening is one click, and the ordering inside
+ * is never lost.
+ *
+ * Trailing prose stays outside the fold: the model's closing summary is the
+ * answer to the question, not part of the work.
+ */
+
+import { useState } from "react";
+import { classNames } from "@/lib/format";
+import type { TurnSegment } from "@/lib/useAgentStream";
+import { ChevronIcon } from "@/components/ui/icons";
+import { MessageBody } from "./Message";
+import { StreamStep } from "./StreamStep";
+
+export function WorkLog({
+  segments,
+  sessionId,
+  streaming = false,
+  /** Wall time of the finished turn, when it is known. */
+  durationMs,
+}: {
+  segments: TurnSegment[];
+  sessionId: string;
+  streaming?: boolean;
+  durationMs?: number;
+}) {
+  // The closing prose is the reply. Everything before it is how it was reached.
+  const split = lastWorkIndex(segments);
+  const work = segments.slice(0, split + 1);
+  const answer = segments.slice(split + 1);
+
+  const hasWork = work.some((segment) => segment.kind === "tool");
+  const [open, setOpen] = useState(false);
+  const showWork = streaming || open;
+
+  return (
+    <div className="space-y-2.5">
+      {hasWork ? (
+        <>
+          <button
+            onClick={() => setOpen((value) => !value)}
+            disabled={streaming}
+            aria-expanded={showWork}
+            className="group flex items-center gap-1.5 text-[13.5px] text-ink-faint transition-colors hover:text-ink-soft disabled:cursor-default"
+          >
+            {streaming ? (
+              <span className="shimmer-text">Working</span>
+            ) : (
+              <span>{durationMs ? `Worked for ${describeSpan(durationMs)}` : "Worked"}</span>
+            )}
+            {!streaming ? (
+              <ChevronIcon
+                className={classNames("h-3.5 w-3.5 transition-transform", showWork && "rotate-90")}
+              />
+            ) : null}
+          </button>
+          {showWork ? <div className="h-px bg-line" /> : null}
+        </>
+      ) : null}
+
+      {showWork ? <Segments segments={work} sessionId={sessionId} streaming={streaming} /> : null}
+
+      {answer.length > 0 ? (
+        <div className={classNames(hasWork && showWork && "pt-1")}>
+          <Segments segments={answer} sessionId={sessionId} streaming={streaming} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Segments({
+  segments,
+  sessionId,
+  streaming,
+}: {
+  segments: TurnSegment[];
+  sessionId: string;
+  streaming: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      {segments.map((segment, index) => {
+        if (segment.kind === "tool") {
+          return (
+            <StreamStep key={segment.activity.id} activity={segment.activity} sessionId={sessionId} />
+          );
+        }
+
+        // The caret belongs only on the very last run of text while the turn is
+        // live, so earlier prose does not each sprout its own cursor.
+        const isLastText =
+          streaming && !segments.slice(index + 1).some((later) => later.kind === "text");
+
+        return (
+          <div key={`text-${index}`} className="max-w-[92%]">
+            <MessageBody text={segment.text} streaming={isLastText} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Index of the last segment that counts as work.
+ *
+ * Everything after the final tool call is the model explaining what it did, and
+ * that is the part worth leaving on screen.
+ */
+function lastWorkIndex(segments: TurnSegment[]): number {
+  for (let index = segments.length - 1; index >= 0; index--) {
+    if (segments[index].kind === "tool") return index;
+  }
+  return -1;
+}
+
+function describeSpan(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`;
+}
