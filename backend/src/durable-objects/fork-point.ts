@@ -5,9 +5,14 @@
  * `messages` feeds it to the model. The two have no ids in common, so taking a
  * session back to a point means locating that point in both.
  *
- * Every turn appends exactly one user message to each, which makes the nth user
- * message the same event on both sides. That correspondence is the only thing
+ * Every turn appends exactly one user *turn* to each, which makes the nth of
+ * those the same event on both sides. That correspondence is the only thing
  * holding this together, so it is worth stating — and testing — on its own.
+ *
+ * The trap is that "role: user" is not the same as "the user said something".
+ * Tool results are sent back to the model as user messages too, so counting
+ * roles alone drifts by one per tool call and the cut lands in the middle of a
+ * turn — orphaning a `tool_use` that has no result, which the API rejects.
  */
 
 /** A point both tables can be truncated at. */
@@ -18,12 +23,32 @@ export interface ForkPoint {
 	contextCutoff: number;
 }
 
+/**
+ * Whether a stored context row is something the person typed.
+ *
+ * A real user turn is stored as a JSON string; a tool result is stored as an
+ * array of content blocks. That difference is the only reliable signal, since
+ * both carry `role: 'user'`.
+ */
+export function isUserTurn(storedContent: string): boolean {
+	try {
+		return typeof JSON.parse(storedContent) === 'string';
+	} catch {
+		// Unparseable rows predate nothing and should never exist, but counting
+		// one as a turn would shift every boundary after it.
+		return false;
+	}
+}
+
 export function resolveForkPoint(options: {
 	/** The transcript row being rewound to, if it exists. */
 	target: { role: string; createdAt: number } | undefined;
 	/** How many user messages come before it in the transcript. */
 	precedingUserMessages: number;
-	/** Ids of the user rows in the model's context table, in order. */
+	/**
+	 * Ids of the context rows the person actually typed, in order — tool
+	 * results excluded, however they were stored.
+	 */
 	contextUserIds: number[];
 }): ForkPoint | null {
 	// Only a message the user sent is a point the conversation could restart
