@@ -56,6 +56,7 @@ export function ContainerBar({ sandbox }: { sandbox: SandboxState }) {
         {status.persistent ? " · billed while idle" : ""}
       </p>
       <button
+        type="button"
         onClick={stop}
         disabled={stopping}
         className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong px-2 py-1 text-[12px] font-medium text-ink-soft transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"

@@ -131,6 +131,7 @@ function MemoryRow({ memory, brain }: { memory: Memory; brain: BrainState }) {
             />
           ) : (
             <button
+              type="button"
               onClick={() => {
                 setDraft(memory.content);
                 setEditing(true);

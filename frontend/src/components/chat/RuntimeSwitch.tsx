@@ -73,6 +73,7 @@ export function RuntimeSwitch({
   return (
     <div ref={rootRef} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((value) => !value)}
         disabled={disabled || busy}
         title={`Runtime: ${current.label}`}
@@ -110,6 +111,7 @@ export function RuntimeSwitch({
             {MODES.map((mode) => (
               <li key={mode.id}>
                 <button
+                  type="button"
                   onClick={() => void pick(mode.id)}
                   className={classNames(
                     "flex w-full items-start gap-2 px-3 py-2.5 text-left transition-colors",

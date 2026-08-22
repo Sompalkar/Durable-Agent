@@ -56,6 +56,7 @@ function SkillRow({ skill, brain }: { skill: Skill; brain: BrainState }) {
     <li className="group">
       <div className="flex items-start gap-2 px-3 py-2.5">
         <button
+          type="button"
           onClick={() => setExpanded((value) => !value)}
           className="min-w-0 flex-1 text-left"
         >

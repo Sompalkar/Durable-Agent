@@ -69,6 +69,7 @@ export function StreamStep({
   return (
     <section className="animate-in">
       <button
+        type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={open}
         disabled={!expandable}

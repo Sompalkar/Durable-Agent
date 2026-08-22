@@ -31,6 +31,7 @@ export function ThemeToggle({
           ] as const
         ).map(([value, label, icon]) => (
           <button
+            type="button"
             key={value}
             onClick={() => setTheme(value)}
             aria-pressed={theme === value}
@@ -51,6 +52,7 @@ export function ThemeToggle({
 
   return (
     <button
+      type="button"
       onClick={toggle}
       aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       title={theme === "dark" ? "Switch to light" : "Switch to dark"}

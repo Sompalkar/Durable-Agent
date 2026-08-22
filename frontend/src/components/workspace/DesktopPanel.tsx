@@ -83,6 +83,7 @@ export function DesktopPanel({
         />
         {desktop.busy ? <LoadingDots className="shrink-0 text-accent" /> : null}
         <button
+          type="button"
           onClick={() => void desktop.stop()}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[12px] font-medium text-ink-soft transition-colors hover:bg-hover hover:text-ink"
         >

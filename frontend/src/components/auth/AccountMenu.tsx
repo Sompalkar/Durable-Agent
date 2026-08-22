@@ -54,6 +54,7 @@ export function AccountMenu({ direction = "down" }: { direction?: "down" | "up" 
             Settings & usage
           </Link>
           <button
+            type="button"
             onClick={() => void signOut()}
             className="block w-full px-3 py-2 text-left text-[13px] text-ink-soft transition-colors hover:bg-hover hover:text-negative"
           >
@@ -63,6 +64,7 @@ export function AccountMenu({ direction = "down" }: { direction?: "down" | "up" 
       ) : null}
 
       <button
+        type="button"
         onClick={() => setOpen((value) => !value)}
         className={classNames(
           "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",

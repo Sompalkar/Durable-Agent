@@ -52,6 +52,7 @@ export function WorkLog({
       {hasWork ? (
         <>
           <button
+            type="button"
             onClick={() => setOpen((value) => !value)}
             disabled={streaming}
             aria-expanded={showWork}

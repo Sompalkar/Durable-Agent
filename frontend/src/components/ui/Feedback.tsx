@@ -55,6 +55,7 @@ export function ErrorBanner({
       <p className="flex-1 text-xs leading-relaxed text-negative">{message}</p>
       {onDismiss ? (
         <button
+          type="button"
           onClick={onDismiss}
           className="text-xs font-medium text-negative/70 hover:text-negative"
         >
