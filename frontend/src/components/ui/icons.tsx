@@ -235,3 +235,16 @@ export const PanelRightIcon = (props: IconProps) => (
     <path d="M15 4v16" />
   </Icon>
 );
+
+export const EyeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" />
+    <circle cx="12" cy="12" r="2.5" />
+  </Icon>
+);
+
+export const PencilIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M17 3.5l3.5 3.5L9 18.5 4 20l1.5-5L17 3.5z" />
+  </Icon>
+);
