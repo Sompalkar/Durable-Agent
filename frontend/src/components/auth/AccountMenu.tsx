@@ -6,8 +6,8 @@
  * Collapsed it is one line — avatar, name, chevron. Expanded it shows the email
  * and the two things people actually come here for: settings, and signing out.
  *
- * The menu drops downward: this sits at the head of the rail, so there is no
- * room above it and plenty below.
+ * The menu opens away from the edge it is anchored to: downward at the head of
+ * the rail, upward at the foot, where there is nothing below it.
  */
 
 import Link from "next/link";
@@ -15,7 +15,7 @@ import { useState } from "react";
 import { classNames } from "@/lib/format";
 import { useAuth } from "@/lib/useAuth";
 
-export function AccountMenu() {
+export function AccountMenu({ direction = "down" }: { direction?: "down" | "up" }) {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
 
@@ -34,7 +34,12 @@ export function AccountMenu() {
       ) : null}
 
       {open ? (
-        <div className="absolute left-0 top-full z-20 mt-1.5 w-full min-w-[13rem] overflow-hidden rounded-xl border border-line bg-panel shadow-pop">
+        <div
+          className={classNames(
+            "absolute left-0 z-20 w-full min-w-[13rem] overflow-hidden rounded-xl border border-line bg-panel shadow-pop",
+            direction === "up" ? "bottom-full mb-1.5" : "top-full mt-1.5",
+          )}
+        >
           <div className="border-b border-line px-3 py-2.5">
             <p className="truncate text-[13px] font-medium text-ink">
               {user.name}
@@ -74,7 +79,7 @@ export function AccountMenu() {
           viewBox="0 0 16 16"
           className={classNames(
             "h-3.5 w-3.5 shrink-0 text-ink-faint transition-transform",
-            open ? "rotate-180" : "",
+            (direction === "up") !== open ? "rotate-180" : "",
           )}
           aria-hidden
         >

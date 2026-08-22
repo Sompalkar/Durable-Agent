@@ -14,6 +14,8 @@ export interface AuthUser {
   plan: string;
   /** Remaining spend in USD. Turns are refused at zero. */
   creditsUsd: number;
+  /** What the account started with, so the balance can be shown as a share. */
+  creditsGrantUsd: number;
   settings: {
     theme: "dark" | "light";
     defaultModel: string;

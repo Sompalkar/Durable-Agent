@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { claimOpeningMessage } from "@/lib/opening-message";
 import { classNames } from "@/lib/format";
 import type {
   ModelOption,
@@ -37,6 +38,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { ModelPicker } from "@/components/chat/ModelPicker";
+import { EffortPicker } from "@/components/chat/EffortPicker";
 import { RuntimeSwitch } from "@/components/chat/RuntimeSwitch";
 import { UsageMeter } from "@/components/chat/UsageMeter";
 import { BackgroundActivity } from "@/components/BackgroundActivity";
@@ -364,6 +366,30 @@ export function SessionView({ sessionId }: { sessionId: string }) {
     [stream],
   );
 
+  /**
+   * Send the task the launcher handed over, once.
+   *
+   * Claimed rather than read, so a reload cannot re-send it, and guarded as
+   * well because `send` is rebuilt on every render that changes the stream.
+   * Waits for the session to load: sending before the transcript arrives would
+   * render the reply above the message that caused it.
+   *
+   * Fired after the next paint rather than inside the effect. Starting a turn
+   * writes several pieces of state at once, and doing that synchronously here
+   * turns the first frame into a cascade — React rejects it outright. It also
+   * reads better: the session appears, then the message lands in it.
+   */
+  const openingSent = useRef(false);
+  useEffect(() => {
+    if (!session || openingSent.current) return;
+    const opening = claimOpeningMessage(sessionId);
+    if (!opening) return;
+    openingSent.current = true;
+
+    const frame = requestAnimationFrame(() => send(opening));
+    return () => cancelAnimationFrame(frame);
+  }, [session, sessionId, send]);
+
   if (loadError) {
     return (
       <div className="flex flex-1 items-center justify-center p-8">
@@ -472,14 +498,23 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           onFork={(messageId) => void fork(messageId)}
           composerControls={
             models.length > 0 ? (
-              <ModelPicker
-                models={models}
-                efforts={efforts}
-                model={session.model}
-                effort={session.effort}
-                disabled={stream.streaming}
-                onChange={(next) => void configure(next)}
-              />
+              // Two controls, not one menu: the model and how hard it thinks
+              // are separate decisions, and people change the second far more
+              // often than the first.
+              <div className="flex min-w-0 items-center gap-1.5">
+                <ModelPicker
+                  models={models}
+                  model={session.model}
+                  disabled={stream.streaming}
+                  onChange={(next) => void configure(next)}
+                />
+                <EffortPicker
+                  efforts={efforts}
+                  effort={session.effort}
+                  disabled={stream.streaming}
+                  onChange={(next) => void configure(next)}
+                />
+              </div>
             ) : null
           }
         />
