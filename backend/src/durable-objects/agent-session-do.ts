@@ -45,6 +45,7 @@ import {
 import type { CommandRecord, RepoContext, ToolContext } from '../agent/tool-runtime';
 import type {
 	AgentEvent,
+	ForkSeed,
 	PlanStep,
 	Proposal,
 	SessionSummary,
@@ -482,6 +483,181 @@ export class AgentSessionDO extends DurableObject<Env> {
 					: undefined,
 				trigger: row.trigger ?? undefined,
 			}));
+	}
+
+	// ------------------------------------------------------------ time travel
+
+	/**
+	 * Turn a transcript message into a point this session can be taken back to.
+	 *
+	 * Two tables record the same conversation: `transcript` for the UI and
+	 * `messages` for the model. Their ids have nothing to do with each other, so
+	 * the boundary is found by counting user messages — every turn appends
+	 * exactly one to each, which makes the nth user message the same event in
+	 * both.
+	 */
+	private forkPoint(messageId: number): { timestamp: number; contextCutoff: number } | null {
+		const [target] = this.ctx.storage.sql
+			.exec<{ role: string; created_at: number }>(
+				'SELECT role, created_at FROM transcript WHERE id = ?1',
+				messageId,
+			)
+			.toArray();
+		// Only a user message is a point the conversation could restart from.
+		if (!target || target.role !== 'user') return null;
+
+		const [preceding] = this.ctx.storage.sql
+			.exec<{ count: number }>(
+				"SELECT COUNT(*) AS count FROM transcript WHERE role = 'user' AND id < ?1",
+				messageId,
+			)
+			.toArray();
+
+		const userRows = this.ctx.storage.sql
+			.exec<{ id: number }>("SELECT id FROM messages WHERE role = 'user' ORDER BY id")
+			.toArray();
+
+		const cutoff = userRows[preceding?.count ?? 0];
+		// The two tables disagree, which should not happen. Refusing is the only
+		// safe answer: truncating on a guess would corrupt the model's context.
+		if (!cutoff) return null;
+
+		return { timestamp: target.created_at, contextCutoff: cutoff.id };
+	}
+
+	/**
+	 * Take the session back to just before a message, workspace included.
+	 *
+	 * Both halves matter. Dropping the conversation alone would leave the files
+	 * the agent wrote in the turns being undone, and the next turn would be
+	 * reasoning about a workspace its own history no longer explains.
+	 *
+	 * The message itself is returned rather than kept, so the browser can put it
+	 * back in the composer — the usual reason to rewind is to ask differently.
+	 */
+	async rewindTo(messageId: number): Promise<{
+		message: string;
+		restored: string[];
+		removed: string[];
+	} | null> {
+		if (this.running) return null;
+
+		const point = this.forkPoint(messageId);
+		if (!point) return null;
+
+		const [row] = this.ctx.storage.sql
+			.exec<{ text: string }>('SELECT text FROM transcript WHERE id = ?1', messageId)
+			.toArray();
+
+		const { restored, removed } = await this.workspaceStub().rewindTo(point.timestamp);
+
+		this.ctx.storage.sql.exec('DELETE FROM transcript WHERE id >= ?1', messageId);
+		this.ctx.storage.sql.exec('DELETE FROM messages WHERE id >= ?1', point.contextCutoff);
+
+		// Both describe work that no longer exists in this conversation.
+		this.setMeta('plan', '[]');
+		this.setMeta('proposals', '[]');
+		this.setMeta('changedPaths', JSON.stringify(await this.changedPathsAfterRewind(removed)));
+		this.setMeta('updatedAt', String(Date.now()));
+
+		return { message: row?.text ?? '', restored, removed };
+	}
+
+	/** Files that were only ever touched by undone turns are no longer changes. */
+	private async changedPathsAfterRewind(removed: string[]): Promise<string[]> {
+		const gone = new Set(removed);
+		const changed = await this.changedPaths();
+		return changed.filter((path) => !gone.has(path));
+	}
+
+	/**
+	 * Everything a new session needs to carry on from a point in this one.
+	 *
+	 * Forking is cheap here for the same reason rewinding is: the conversation
+	 * and the workspace are both rows, so branching is a pair of queries rather
+	 * than a copy of a machine.
+	 */
+	async forkFrom(messageId: number): Promise<ForkSeed | null> {
+		const point = this.forkPoint(messageId);
+		if (!point) return null;
+
+		const messages = this.ctx.storage.sql
+			.exec<{ role: string; content: string; created_at: number }>(
+				'SELECT role, content, created_at FROM messages WHERE id < ?1 ORDER BY id',
+				point.contextCutoff,
+			)
+			.toArray();
+
+		const transcript = this.ctx.storage.sql
+			.exec<{
+				role: string;
+				text: string;
+				tools: string | null;
+				segments: string | null;
+				trigger: string | null;
+				created_at: number;
+			}>(
+				'SELECT role, text, tools, segments, trigger, created_at FROM transcript WHERE id < ?1 ORDER BY id',
+				messageId,
+			)
+			.toArray();
+
+		return {
+			title: `${this.getMeta('title') ?? 'Untitled session'} (fork)`,
+			model: this.model(),
+			effort: this.effort(),
+			runtime: this.runtime(),
+			messages,
+			transcript,
+			files: await this.workspaceStub().snapshotAt(point.timestamp),
+		};
+	}
+
+	/**
+	 * Fill a brand-new session with a fork of another one.
+	 *
+	 * Refuses on a session that already has a conversation: this is only ever
+	 * called on an object created moments earlier, and quietly merging two
+	 * histories would produce a transcript that never happened.
+	 */
+	async seedFrom(seed: ForkSeed): Promise<SessionSummary> {
+		const [existing] = this.ctx.storage.sql
+			.exec<{ count: number }>('SELECT COUNT(*) AS count FROM transcript')
+			.toArray();
+		if ((existing?.count ?? 0) > 0) throw new Error('This session already has a conversation.');
+
+		this.setMeta('title', seed.title);
+		this.setMeta('model', seed.model);
+		this.setMeta('effort', seed.effort);
+		this.setMeta('runtime', seed.runtime);
+
+		for (const message of seed.messages) {
+			this.ctx.storage.sql.exec(
+				'INSERT INTO messages (role, content, created_at) VALUES (?1, ?2, ?3)',
+				message.role,
+				message.content,
+				message.created_at,
+			);
+		}
+
+		for (const row of seed.transcript) {
+			this.ctx.storage.sql.exec(
+				'INSERT INTO transcript (role, text, tools, segments, trigger, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)',
+				row.role,
+				row.text,
+				row.tools,
+				row.segments,
+				row.trigger,
+				row.created_at,
+			);
+		}
+
+		if (seed.files.length > 0) {
+			await this.workspaceStub().writeMany(seed.files, 'forked');
+		}
+
+		this.setMeta('updatedAt', String(Date.now()));
+		return this.summary();
 	}
 
 	/** Clear the conversation. The workspace, memory, and skills are untouched. */
