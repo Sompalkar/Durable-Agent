@@ -309,3 +309,28 @@ export type ShellEvent =
 			changedFiles: string[];
 	  }
 	| { type: 'error'; message: string };
+
+/**
+ * A session, captured at a point in its own history.
+ *
+ * Enough to start a second session that continues from there: the model's
+ * context, the rendered transcript, and the workspace exactly as it stood.
+ */
+export interface ForkSeed {
+	title: string;
+	model: string;
+	effort: string;
+	runtime: string;
+	/** Raw Anthropic message params — what gets resent to the model. */
+	messages: Array<{ role: string; content: string; created_at: number }>;
+	/** The render-ready view of the same conversation. */
+	transcript: Array<{
+		role: string;
+		text: string;
+		tools: string | null;
+		segments: string | null;
+		trigger: string | null;
+		created_at: number;
+	}>;
+	files: Array<{ path: string; content: string }>;
+}

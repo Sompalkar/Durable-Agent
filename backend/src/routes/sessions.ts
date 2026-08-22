@@ -181,6 +181,56 @@ sessionRoutes.post('/:id/messages', async (c) => {
 });
 
 /**
+ * POST /api/sessions/:id/rewind — take the session back to before a message.
+ *
+ * The conversation after that point is dropped and the workspace is put back to
+ * how it looked, so the next turn sees a project its own history explains. The
+ * message comes back in the response for the composer to reuse.
+ */
+sessionRoutes.post('/:id/rewind', async (c) => {
+	const body = await readJson<{ messageId?: number }>(c.req.raw);
+	const messageId = Number(body.messageId);
+	if (!Number.isInteger(messageId)) throw ApiError.badRequest('"messageId" is required.');
+
+	const stub = sessionStub(c.env, c.get('user').id, c.req.param('id'));
+	const result = await stub.rewindTo(messageId);
+	if (!result) {
+		throw new ApiError(
+			409,
+			'That point cannot be rewound to. Only a message you sent works, and not while a turn is running.',
+		);
+	}
+
+	return c.json(result);
+});
+
+/**
+ * POST /api/sessions/:id/fork — branch a new session off a message.
+ *
+ * The original is untouched. The copy starts with the conversation up to that
+ * point and the workspace exactly as it stood, which is what makes trying a
+ * second approach cost nothing.
+ */
+sessionRoutes.post('/:id/fork', async (c) => {
+	const user = c.get('user');
+	const body = await readJson<{ messageId?: number }>(c.req.raw);
+	const messageId = Number(body.messageId);
+	if (!Number.isInteger(messageId)) throw ApiError.badRequest('"messageId" is required.');
+
+	const seed = await sessionStub(c.env, user.id, c.req.param('id')).forkFrom(messageId);
+	if (!seed) throw new ApiError(409, 'That point cannot be forked from.');
+
+	const id = crypto.randomUUID();
+	const stub = sessionStub(c.env, user.id, id);
+	await stub.init({ sessionId: id, title: seed.title, userId: user.id });
+	const summary = await stub.seedFrom(seed);
+
+	c.executionCtx.waitUntil(registerSession(c.env, { id, userId: user.id, title: seed.title }));
+
+	return c.json({ session: summary }, 201);
+});
+
+/**
  * GET /api/sessions/:id/stream — follow a turn that is already running.
  *
  * The turn belongs to the session object, not to the request that started it,

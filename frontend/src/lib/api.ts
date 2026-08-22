@@ -562,6 +562,28 @@ export const api = {
     });
   },
 
+  /**
+   * Take a session back to just before one of your messages — the workspace
+   * with it. Returns the message, so the composer can offer it again.
+   */
+  rewindSession(
+    id: string,
+    messageId: number,
+  ): Promise<{ message: string; restored: string[]; removed: string[] }> {
+    return request(`/api/sessions/${id}/rewind`, {
+      method: "POST",
+      body: JSON.stringify({ messageId }),
+    });
+  },
+
+  /** Branch a new session off a message, conversation and files included. */
+  forkSession(id: string, messageId: number): Promise<{ session: SessionSummary }> {
+    return request(`/api/sessions/${id}/fork`, {
+      method: "POST",
+      body: JSON.stringify({ messageId }),
+    });
+  },
+
   /** Ask the running turn to wind up at its next safe point. */
   stopTurn(id: string): Promise<{ stopping: boolean }> {
     return request(`/api/sessions/${id}/stop`, { method: "POST" });

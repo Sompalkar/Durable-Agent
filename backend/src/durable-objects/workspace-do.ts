@@ -52,6 +52,11 @@ export class WorkspaceDO extends DurableObject<Env> {
 		return this.fs.grep(pattern, options);
 	}
 
+	/** Every file as it stood at a moment in time. */
+	async snapshotAt(timestamp: number): Promise<Array<{ path: string; content: string }>> {
+		return this.fs.snapshotAt(timestamp);
+	}
+
 	async history(path: string, limit?: number): Promise<FileRevision[]> {
 		return this.fs.history(path, limit);
 	}
@@ -119,6 +124,11 @@ export class WorkspaceDO extends DurableObject<Env> {
 
 	async move(from: string, to: string): Promise<FileRecord> {
 		return this.fs.move(from, to);
+	}
+
+	/** Put every file back to how it looked at a moment in time. */
+	async rewindTo(timestamp: number): Promise<{ restored: string[]; removed: string[] }> {
+		return this.fs.rewindTo(timestamp);
 	}
 
 	async restore(path: string, version: number): Promise<FileRecord> {
