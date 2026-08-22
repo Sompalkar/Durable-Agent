@@ -21,6 +21,7 @@ import { classNames, formatRelativeTime } from "@/lib/format";
 import { useAuth } from "@/lib/useAuth";
 import type { SessionListItem } from "@/lib/types";
 import { AccountMenu } from "@/components/auth/AccountMenu";
+import { CreditsMeter } from "./CreditsMeter";
 import { useLeftPanel } from "@/components/layout/left-panel";
 import { IconButton } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/Feedback";
@@ -288,7 +289,8 @@ export function SessionSidebar() {
         ))}
       </nav>
 
-      <footer className="border-t border-line px-2.5 py-2.5">
+      <footer className="space-y-2 border-t border-line px-2.5 py-2.5">
+        <CreditsMeter />
         <AccountMenu direction="up" />
       </footer>
     </aside>
