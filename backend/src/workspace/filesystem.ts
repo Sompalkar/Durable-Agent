@@ -71,6 +71,14 @@ export class WorkspaceFileSystem {
 			);
 		`);
 		this.sql.exec(`CREATE INDEX IF NOT EXISTS revisions_path_idx ON revisions (path, version DESC);`);
+		// Deleting used to drop a file's revisions, which made the one thing
+		// anyone actually wants to undo — the agent removing a file — the one
+		// thing that could not be undone. A delete now leaves a marker instead.
+		try {
+			this.sql.exec('ALTER TABLE revisions ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0');
+		} catch {
+			// Already present.
+		}
 	}
 
 	// ---------------------------------------------------------------- reads
@@ -132,7 +140,9 @@ export class WorkspaceFileSystem {
 		const normalized = normalizePath(path);
 		return this.sql
 			.exec<{ version: number; size: number; created_at: number; summary: string }>(
-				'SELECT version, size, created_at, summary FROM revisions WHERE path = ?1 ORDER BY version DESC LIMIT ?2',
+				// Deletion markers are excluded: they carry no content, so offering
+				// one as a version to restore would hand back an empty file.
+				'SELECT version, size, created_at, summary FROM revisions WHERE path = ?1 AND deleted = 0 ORDER BY version DESC LIMIT ?2',
 				normalized,
 				limit,
 			)
@@ -205,7 +215,10 @@ export class WorkspaceFileSystem {
 
 		const now = Date.now();
 		const existing = this.findRow(normalized);
-		const version = (existing?.version ?? 0) + 1;
+		// Counted from the revision log, not from the live row. A recreated file
+		// has no live row but does have history, and restarting at version 1
+		// would collide with the versions already recorded under that path.
+		const version = this.lastVersion(normalized) + 1;
 
 		if (existing) {
 			this.sql.exec(
@@ -289,9 +302,29 @@ export class WorkspaceFileSystem {
 	delete(path: string): boolean {
 		const normalized = normalizePath(path);
 		if (!this.findRow(normalized)) return false;
+
 		this.sql.exec('DELETE FROM files WHERE path = ?1', normalized);
-		this.sql.exec('DELETE FROM revisions WHERE path = ?1', normalized);
+		// The history stays, closed with a marker. That is what lets a rewind to
+		// a point before the deletion bring the file back, and it costs one row.
+		this.sql.exec(
+			`INSERT INTO revisions (path, version, content, size, summary, created_at, deleted)
+			 VALUES (?1, ?2, '', 0, 'deleted', ?3, 1)`,
+			normalized,
+			this.lastVersion(normalized) + 1,
+			Date.now(),
+		);
 		return true;
+	}
+
+	/** The highest version ever recorded for a path, deletions included. */
+	private lastVersion(path: string): number {
+		const [row] = this.sql
+			.exec<{ version: number | null }>(
+				'SELECT MAX(version) AS version FROM revisions WHERE path = ?1',
+				path,
+			)
+			.toArray();
+		return row?.version ?? 0;
 	}
 
 	/** Move or rename a file, preserving its contents but starting fresh history. */
@@ -304,6 +337,74 @@ export class WorkspaceFileSystem {
 		const record = this.write(target, source.content, `moved from ${source.path}`);
 		this.delete(source.path);
 		return record;
+	}
+
+	/**
+	 * Every file as it stood at a moment in time.
+	 *
+	 * This is the whole point of keeping the workspace in a table. Each write
+	 * left a revision behind, so "what did this project look like an hour ago"
+	 * is one query rather than a snapshot someone had to think to take. A file
+	 * with no revision before the cutoff did not exist yet and is simply absent.
+	 */
+	snapshotAt(timestamp: number): Array<{ path: string; content: string }> {
+		return this.sql
+			.exec<{ path: string; content: string }>(
+				`SELECT path, content FROM revisions AS outer
+				 WHERE created_at < ?1
+				   AND deleted = 0
+				   AND version = (
+				     SELECT MAX(version) FROM revisions
+				     WHERE path = outer.path AND created_at < ?1
+				   )
+				 ORDER BY path`,
+				timestamp,
+			)
+			.toArray()
+			.map((row) => ({ path: row.path, content: row.content }));
+	}
+
+	/**
+	 * Put the workspace back to how it looked at a moment in time.
+	 *
+	 * History is not rewritten: reverting a file is another write, so the
+	 * revisions that were undone are still there and the rewind itself is
+	 * visible in the file's history. Undoing an undo is therefore the same
+	 * operation again, which is the property that makes this safe to offer.
+	 *
+	 * Files created after the cutoff are removed, because leaving them behind
+	 * would be a state the project was never in.
+	 */
+	rewindTo(timestamp: number): { restored: string[]; removed: string[] } {
+		const snapshot = new Map(
+			this.snapshotAt(timestamp).map((file) => [file.path, file.content]),
+		);
+
+		const restored: string[] = [];
+		const removed: string[] = [];
+
+		for (const row of this.sql
+			.exec<{ path: string; content: string }>('SELECT path, content FROM files')
+			.toArray()) {
+			const previous = snapshot.get(row.path);
+			if (previous === undefined) {
+				this.delete(row.path);
+				removed.push(row.path);
+			} else if (previous !== row.content) {
+				this.write(row.path, previous, 'rewound');
+				restored.push(row.path);
+			}
+			snapshot.delete(row.path);
+		}
+
+		// Whatever is left existed then and does not now — deleted since, and
+		// brought back by the same rewind that reverted its neighbours.
+		for (const [path, content] of snapshot) {
+			this.write(path, content, 'rewound');
+			restored.push(path);
+		}
+
+		return { restored, removed };
 	}
 
 	/** Restore a file to an earlier revision. */
@@ -384,7 +485,7 @@ function byteLength(value: string): number {
  * lines are compared as empty, since a model will not reliably reproduce the
  * whitespace on a line that renders as nothing.
  */
-function matchIgnoringIndentation(
+export function matchIgnoringIndentation(
 	content: string,
 	target: string,
 ): { start: number; end: number; indentDelta: number } | 'ambiguous' | null {
@@ -444,7 +545,7 @@ function indentOf(line: string): number {
  * Shift every line by `delta` columns, preserving the relative indentation the
  * caller wrote. Outdenting never eats non-whitespace.
  */
-function reindent(text: string, delta: number): string {
+export function reindent(text: string, delta: number): string {
 	if (delta === 0) return text;
 	return text
 		.split('\n')
@@ -461,7 +562,7 @@ function reindent(text: string, delta: number): string {
  * Point at the region of the file that looks most like what was asked for, so a
  * failed edit tells the caller what the file actually says.
  */
-function describeNearest(content: string, target: string): string {
+export function describeNearest(content: string, target: string): string {
 	const firstLine = target.split('\n').find((line) => line.trim() !== '')?.trim();
 	if (!firstLine) return 'The target text was empty.';
 
