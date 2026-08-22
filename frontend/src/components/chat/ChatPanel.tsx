@@ -16,13 +16,12 @@ import {
 } from "@/lib/types";
 import { EmptyState, ErrorBanner } from "@/components/ui/Feedback";
 import { ClockIcon, SparkIcon } from "@/components/ui/icons";
-import { AssistantMessage, UserMessage } from "./Message";
+import { UserMessage } from "./Message";
 import { Composer } from "./Composer";
 import { PlanStrip } from "./PlanStrip";
 import { Proposals } from "./Proposals";
 import { TurnTimeline } from "./TurnTimeline";
 import { ThinkingPanel } from "./ThinkingPanel";
-import { ToolActivityList } from "./ToolActivityList";
 
 const SUGGESTIONS = [
   "Remember that I prefer TypeScript with strict mode, then tell me what you know about me.",
@@ -123,13 +122,22 @@ export function ChatPanel({
                 />
               </div>
             ) : (
-              // Older turns kept only text and a flat tool list.
-              <AssistantMessage key={message.id} text={message.text}>
-                <ToolActivityList
-                  activities={(message.tools ?? []).map(toolRecordToActivity)}
+              // Older turns kept only text and a flat tool list, which is the
+              // shape this produced anyway: every tool, then the reply. Read
+              // back as segments so they fold and render like every other turn.
+              <div key={message.id} className="animate-in">
+                <TurnTimeline
                   sessionId={sessionId}
+                  durationMs={turnDuration(messages, position)}
+                  segments={[
+                    ...(message.tools ?? []).map((tool) => ({
+                      kind: "tool" as const,
+                      activity: toolRecordToActivity(tool),
+                    })),
+                    ...(message.text ? [{ kind: "text" as const, text: message.text }] : []),
+                  ]}
                 />
-              </AssistantMessage>
+              </div>
             ),
           )}
 
