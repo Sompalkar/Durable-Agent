@@ -195,3 +195,29 @@ export function toolMeta(
   // Long summaries are prose, not a count, and belong in the panel instead.
   return note.length <= 40 ? note : null;
 }
+
+/**
+ * True when opening a row would only show what the row already says.
+ *
+ * `grep_files {"pattern":"enqueue"}` under a row reading "Searched enqueue"
+ * is a chevron that promises detail and delivers an echo. Better to offer no
+ * control at all than one that resolves to nothing.
+ *
+ * Only applies to the arguments panel — a diff and a terminal always carry
+ * something the row could not.
+ */
+export function panelIsRedundant(input: unknown, presentation: ToolPresentation): boolean {
+	if (presentation.panel !== "json") return false;
+	if (!input || typeof input !== "object") return true;
+
+	const values = Object.values(input as Record<string, unknown>);
+	if (values.length === 0) return true;
+
+	return values.every((value) => {
+		if (typeof value !== "string") return false;
+		// A long value is truncated on the row, so opening it does reveal
+		// something even when it is technically the same string.
+		if (value.length > 60) return false;
+		return presentation.full.includes(value) || presentation.target.includes(value);
+	});
+}

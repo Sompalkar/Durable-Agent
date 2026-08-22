@@ -14,7 +14,12 @@
 import { useState } from "react";
 import { classNames, formatDuration } from "@/lib/format";
 import type { ToolActivity } from "@/lib/types";
-import { describeTool, toolMeta, type IconName } from "@/lib/toolPresentation";
+import {
+  describeTool,
+  panelIsRedundant,
+  toolMeta,
+  type IconName,
+} from "@/lib/toolPresentation";
 import {
   AlertIcon,
   BookmarkIcon,
@@ -51,7 +56,13 @@ export function StreamStep({
   // point, and waiting for a click nobody knows to make hides it.
   const [expanded, setExpanded] = useState(false);
   const streamingOutput = running && Boolean(activity.output);
-  const open = (expanded || streamingOutput) && presentation.panel !== "none";
+
+  // Some steps have nothing behind them worth a click. Those rows are plain
+  // text: no chevron, no cursor, nothing to discover.
+  const expandable =
+    presentation.panel !== "none" &&
+    !(activity.output === undefined && panelIsRedundant(activity.input, presentation));
+  const open = (expanded || streamingOutput) && expandable;
 
   const meta = toolMeta(activity.summary, presentation);
 
@@ -60,7 +71,7 @@ export function StreamStep({
       <button
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={open}
-        disabled={presentation.panel === "none"}
+        disabled={!expandable}
         className="group flex w-full items-center gap-2 py-0.5 text-left text-[13.5px] text-ink-faint transition-colors hover:text-ink-soft disabled:cursor-default"
       >
         <span className="grid h-4 w-4 shrink-0 place-items-center text-ink-faint">
@@ -101,7 +112,7 @@ export function StreamStep({
 
         {/* Only ever visible on hover or when open, so a settled transcript is
             a column of sentences rather than a column of controls. */}
-        {presentation.panel !== "none" ? (
+        {expandable ? (
           <ChevronIcon
             className={classNames(
               "ml-auto h-3.5 w-3.5 shrink-0 text-ink-faint opacity-0 transition-all group-hover:opacity-100",

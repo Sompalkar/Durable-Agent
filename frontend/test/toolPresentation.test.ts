@@ -9,7 +9,7 @@
 
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { describeTool, toolMeta } from "../src/lib/toolPresentation";
+import { describeTool, panelIsRedundant, toolMeta } from "../src/lib/toolPresentation";
 
 test("a file write reads as a verb and a basename", () => {
   const write = describeTool("write_file", { path: "/src/queue.ts" });
@@ -68,4 +68,27 @@ test("no summary means no note", () => {
   const read = describeTool("read_file", { path: "/a.ts" });
   assert.equal(toolMeta(undefined, read), null);
   assert.equal(toolMeta("   ", read), null);
+});
+
+test("a row whose arguments only echo it offers nothing to open", () => {
+  const grep = describeTool("grep_files", { pattern: "enqueue" });
+  assert.equal(panelIsRedundant({ pattern: "enqueue" }, grep), true);
+
+  const list = describeTool("list_files", {});
+  assert.equal(panelIsRedundant({}, list), true);
+});
+
+test("a long value is worth opening even when the row shows it", () => {
+  // The row truncates it, so the panel is the only place to read it in full.
+  const long = "a".repeat(120);
+  const remember = describeTool("remember", { content: long });
+  assert.equal(panelIsRedundant({ content: long }, remember), false);
+});
+
+test("a diff and a terminal are never treated as redundant", () => {
+  const write = describeTool("write_file", { path: "/a.ts" });
+  assert.equal(panelIsRedundant({ path: "/a.ts" }, write), false);
+
+  const run = describeTool("run_command", { command: "ls" });
+  assert.equal(panelIsRedundant({ command: "ls" }, run), false);
 });
