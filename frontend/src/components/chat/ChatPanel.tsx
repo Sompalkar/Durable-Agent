@@ -37,6 +37,8 @@ export function ChatPanel({
   proposals,
   plan,
   onSend,
+  onRewind,
+  onFork,
   draft,
   composerControls,
 }: {
@@ -48,6 +50,10 @@ export function ChatPanel({
   proposals: Proposal[];
   plan: PlanStep[];
   onSend: (message: string) => void;
+  /** Take the session back to just before one of the user's messages. */
+  onRewind: (messageId: number) => void;
+  /** Branch a new session off one of the user's messages. */
+  onFork: (messageId: number) => void;
   /** Model and effort, shown on the composer's own toolbar row. */
   composerControls?: React.ReactNode;
 }) {
@@ -89,7 +95,13 @@ export function ChatPanel({
             message.role === "user" ? (
               <div key={message.id} className="space-y-1">
                 {message.trigger ? <TriggerBadge label={message.trigger} /> : null}
-                <UserMessage text={message.text} />
+                <UserMessage
+                  text={message.text}
+                  // Both rewrite the conversation from this point, which is not
+                  // something to offer while a turn is still adding to it.
+                  onRewind={stream.streaming ? undefined : () => onRewind(message.id)}
+                  onFork={stream.streaming ? undefined : () => onFork(message.id)}
+                />
               </div>
             ) : message.segments && message.segments.length > 0 ? (
               // Saved with ordering — render the real sequence.

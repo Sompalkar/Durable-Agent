@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { classNames } from "@/lib/format";
 import type {
@@ -32,6 +33,8 @@ import { useShell } from "@/lib/useShell";
 import { useSandbox } from "@/lib/useSandbox";
 import { useBrowser } from "@/lib/useBrowser";
 import { useDesktop } from "@/lib/useDesktop";
+import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { ModelPicker } from "@/components/chat/ModelPicker";
 import { RuntimeSwitch } from "@/components/chat/RuntimeSwitch";
@@ -46,6 +49,7 @@ import { AlertIcon, PanelIcon, PanelRightIcon } from "@/components/ui/icons";
 const XL = 1280;
 
 export function SessionView({ sessionId }: { sessionId: string }) {
+  const router = useRouter();
   const [session, setSession] = useState<SessionSummary | null>(null);
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -293,6 +297,58 @@ export function SessionView({ sessionId }: { sessionId: string }) {
     setDraft({ key: Date.now(), text: task });
   }, []);
 
+  /**
+   * A message the user is about to rewind to, held while they confirm.
+   *
+   * Rewinding drops the conversation after that point for good, so it asks
+   * first. The files it reverts are recoverable — every version is still on
+   * record — but the transcript is not.
+   */
+  const [pendingRewind, setPendingRewind] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const confirmRewind = useCallback(async () => {
+    if (pendingRewind === null) return;
+    setBusy(true);
+    try {
+      const result = await api.rewindSession(sessionId, pendingRewind);
+      setMessages((current) => current.filter((message) => message.id < pendingRewind));
+      setProposals([]);
+      setPlan([]);
+      // The usual reason to rewind is to ask differently, so the message comes
+      // back to the composer rather than being thrown away.
+      setDraft({ key: Date.now(), text: result.message });
+      refreshWorkspace();
+      refreshRepo();
+      setPendingRewind(null);
+    } catch (cause) {
+      setLoadError(cause instanceof Error ? cause.message : "The rewind failed.");
+    } finally {
+      setBusy(false);
+    }
+  }, [pendingRewind, sessionId, refreshWorkspace, refreshRepo]);
+
+  /**
+   * Branch a second session off a message and open it.
+   *
+   * Nothing here is destructive, so it does not ask — the original session is
+   * untouched and the fork is one more row in the sidebar.
+   */
+  const fork = useCallback(
+    async (messageId: number) => {
+      setBusy(true);
+      try {
+        const { session: created } = await api.forkSession(sessionId, messageId);
+        router.push(`/sessions/${created.id}`);
+      } catch (cause) {
+        setLoadError(cause instanceof Error ? cause.message : "The fork failed.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [router, sessionId],
+  );
+
   const send = useCallback(
     (message: string) => {
       // Show the user's message immediately; the server has already accepted it
@@ -412,6 +468,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           proposals={proposals}
           plan={plan}
           onSend={send}
+          onRewind={setPendingRewind}
+          onFork={(messageId) => void fork(messageId)}
           composerControls={
             models.length > 0 ? (
               <ModelPicker
@@ -492,6 +550,28 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           onTaskReady={prefill}
         />
       </div>
+
+      {pendingRewind !== null ? (
+        <Dialog title="Rewind to here?" onClose={() => setPendingRewind(null)}>
+          <p className="text-[13px] leading-relaxed text-ink-soft">
+            Everything after this message is dropped, and the workspace goes
+            back to how it looked before it. The message returns to the
+            composer so you can ask again.
+          </p>
+          <p className="text-[12px] leading-relaxed text-ink-faint">
+            Files can be recovered — every version is still on record. The
+            conversation cannot. To keep both, fork instead.
+          </p>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="ghost" onClick={() => setPendingRewind(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => void confirmRewind()} disabled={busy}>
+              {busy ? "Rewinding…" : "Rewind"}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
     </div>
   );
 }
