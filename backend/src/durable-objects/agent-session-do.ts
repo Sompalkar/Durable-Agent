@@ -28,7 +28,7 @@ import {
 } from '../agent/models';
 import { createSandbox, type SandboxProvider } from '../agent/sandbox';
 import { recordForReplay } from '../agent/replay';
-import { resolveForkPoint, type ForkPoint } from './fork-point';
+import { isUserTurn, resolveForkPoint, type ForkPoint } from './fork-point';
 import { DEFAULT_RUNTIME, isRuntime, keepsSandboxWarm, type Runtime } from '../agent/runtime';
 import type { SandboxStatus, SessionPreview, ShellEvent } from '../types';
 import { SandboxWorkspace } from '../agent/workspace/sandbox-workspace';
@@ -515,9 +515,14 @@ export class AgentSessionDO extends DurableObject<Env> {
 		return resolveForkPoint({
 			target: target ? { role: target.role, createdAt: target.created_at } : undefined,
 			precedingUserMessages: preceding?.count ?? 0,
+			// Filtered in JS rather than SQL: what separates a typed message from a
+			// tool result is the shape of its JSON, which SQL cannot see.
 			contextUserIds: this.ctx.storage.sql
-				.exec<{ id: number }>("SELECT id FROM messages WHERE role = 'user' ORDER BY id")
+				.exec<{ id: number; content: string }>(
+					"SELECT id, content FROM messages WHERE role = 'user' ORDER BY id",
+				)
 				.toArray()
+				.filter((row) => isUserTurn(row.content))
 				.map((row) => row.id),
 		});
 	}
