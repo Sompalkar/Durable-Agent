@@ -40,28 +40,28 @@ const STARTERS = [
   {
     icon: <TerminalIcon className="h-4 w-4" />,
     title: "Build something",
-    description: "Write a small module with tests beside it, and run them.",
+    description: "A small module with tests beside it, run for real.",
     prompt:
       "Create a small TypeScript module at /src/queue.ts with tests alongside it, then run the tests.",
   },
   {
     icon: <BrowserIcon className="h-4 w-4" />,
     title: "Run it and look",
-    description: "Start a dev server in the sandbox and open it in the browser.",
+    description: "A dev server in the sandbox, previewed in the app.",
     prompt:
       "Build a tiny web page with a backend, start it in the sandbox, and give me the preview link.",
   },
   {
     icon: <BrainIcon className="h-4 w-4" />,
     title: "Teach it about you",
-    description: "Save a preference it will still have next week.",
+    description: "A preference it will still have next week.",
     prompt:
       "Remember that I prefer TypeScript with strict mode, then tell me what you know about me.",
   },
   {
     icon: <DatabaseIcon className="h-4 w-4" />,
     title: "Work while you are away",
-    description: "Schedule a task and let it run on its own.",
+    description: "A scheduled task that runs without you.",
     prompt:
       "Schedule yourself to summarise this workspace every hour, then run it now.",
   },
@@ -207,7 +207,7 @@ export function HomeDashboard() {
             </div>
           ) : null}
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
             {STARTERS.map((starter) => (
               <button
                 key={starter.title}
@@ -217,22 +217,30 @@ export function HomeDashboard() {
                   setTask(starter.prompt);
                   inputRef.current?.focus();
                 }}
-                className="group flex items-start gap-3 rounded-xl border border-line bg-panel p-3.5 text-left transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
+                className={classNames(
+                  "group relative flex items-center gap-3 overflow-hidden rounded-xl border border-line bg-panel p-3 text-left",
+                  "transition-[border-color,background-color,transform] duration-150",
+                  "hover:-translate-y-px hover:border-line-strong hover:bg-hover hover:shadow-soft",
+                  "focus-visible:border-line-strong focus-visible:outline-none",
+                  "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0",
+                )}
               >
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent/15 bg-accent/10 text-accent transition-colors group-hover:bg-accent/15">
                   {starter.icon}
                 </span>
+
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="text-[13.5px] font-medium text-ink">
-                      {starter.title}
-                    </span>
-                    <ArrowRightIcon className="h-3 w-3 shrink-0 text-ink-faint opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span className="block truncate text-[13.5px] font-medium text-ink">
+                    {starter.title}
                   </span>
-                  <span className="mt-0.5 block text-[12.5px] leading-relaxed text-ink-faint">
+                  {/* Balanced so a two-line description does not leave one word
+                      stranded on the second line at the 2-up width. */}
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-faint [text-wrap:balance]">
                     {starter.description}
                   </span>
                 </span>
+
+                <ArrowRightIcon className="h-3.5 w-3.5 shrink-0 text-ink-faint transition-all group-hover:translate-x-0.5 group-hover:text-ink-soft" />
               </button>
             ))}
           </div>
