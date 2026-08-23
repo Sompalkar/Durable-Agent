@@ -127,11 +127,11 @@ export function SessionSidebar() {
         {/* Identity of the product, not of the user — the account moved to the
             foot, where every other tool puts it and where the menu has room to
             open. */}
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-ink text-canvas shadow-soft">
           <SparkIcon className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13.5px] font-semibold tracking-tight text-ink">
+          <span className="block truncate text-[13.5px] font-semibold tracking-[-0.02em] text-ink">
             Durable Agent
           </span>
           <span className="block truncate text-[11px] text-ink-faint">
@@ -184,13 +184,15 @@ export function SessionSidebar() {
           onClick={createSession}
           disabled={creating}
           className={classNames(
-            "flex w-full items-center gap-2.5 rounded-xl border border-line bg-panel px-2.5 py-2 text-left",
-            "text-[13.5px] font-medium text-ink shadow-soft transition-colors",
-            "hover:border-line-strong hover:bg-hover",
-            "disabled:cursor-not-allowed disabled:opacity-50",
+            "flex w-full items-center gap-2.5 rounded-[13px] px-2.5 py-2 text-left",
+            "bg-gradient-to-b from-accent-hover to-accent",
+            "text-[13.5px] font-semibold text-accent-ink",
+            "shadow-soft ring-1 ring-inset ring-white/20",
+            "transition-transform duration-150 hover:-translate-y-px active:translate-y-0",
+            "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0",
           )}
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent/12 text-accent">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-ink/15">
             <PlusIcon className="h-3.5 w-3.5" />
           </span>
           {creating ? "Creating…" : "New session"}
@@ -247,26 +249,22 @@ export function SessionSidebar() {
                     <Link
                       href={`/sessions/${session.id}`}
                       className={classNames(
-                        "block rounded-lg py-1.5 pl-2.5 pr-8 transition-colors",
+                        "relative block overflow-hidden rounded-[11px] py-2 pl-3 pr-8 transition-colors",
                         active
-                          ? "bg-raised text-ink"
+                          ? "bg-panel text-ink shadow-soft ring-1 ring-line"
                           : "text-ink-soft hover:bg-hover hover:text-ink",
                       )}
                     >
-                      <span className="flex items-center gap-1.5">
-                        {/* Active marker: a small accent dot, not a full wash. */}
-                        {active ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                        ) : null}
-                        <span className="block truncate text-[13.5px] leading-snug">
-                          {session.title}
-                        </span>
+                      {/* Active marker: an accent rail down the left edge,
+                          readable at a glance in a list of similar titles. */}
+                      {active ? (
+                        <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent" />
+                      ) : null}
+                      <span className="block truncate text-[13.5px] font-medium leading-snug">
+                        {session.title}
                       </span>
                       <span
-                        className={classNames(
-                          "mt-0.5 block truncate text-[11.5px] leading-snug text-ink-faint",
-                          active && "pl-3",
-                        )}
+                        className="mt-0.5 block truncate text-[11.5px] leading-snug text-ink-faint"
                       >
                         {session.messageCount || "No"} message
                         {session.messageCount === 1 ? "" : "s"} ·{" "}
@@ -290,9 +288,11 @@ export function SessionSidebar() {
         ))}
       </nav>
 
-      <footer className="space-y-2 border-t border-line px-2.5 py-2.5">
+      <footer className="space-y-1.5 border-t border-line bg-sidebar px-2.5 py-2.5">
         <CreditsMeter />
-        <AccountMenu direction="up" />
+        <div className="rounded-[11px] transition-colors hover:bg-hover">
+          <AccountMenu direction="up" />
+        </div>
       </footer>
     </aside>
   );
@@ -301,8 +301,9 @@ export function SessionSidebar() {
 /** Section heading. One size and one weight for every group on the rail. */
 function SidebarLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
-      {children}
+    <h2 className="flex items-center gap-2 px-2 pb-1.5 pt-0.5 text-[11px] font-medium text-ink-faint">
+      <span className="truncate">{children}</span>
+      <span className="h-px flex-1 bg-line" />
     </h2>
   );
 }
@@ -323,11 +324,18 @@ function NavRow({
     <Link
       href={href}
       className={classNames(
-        "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] transition-colors",
-        active ? "bg-raised text-ink" : "text-ink-soft hover:bg-hover hover:text-ink",
+        "flex items-center gap-2.5 rounded-[11px] px-2 py-1.5 text-[13.5px] transition-colors",
+        active
+          ? "bg-panel font-medium text-ink shadow-soft ring-1 ring-line"
+          : "text-ink-soft hover:bg-hover hover:text-ink",
       )}
     >
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center text-ink-faint">
+      <span
+        className={classNames(
+          "flex h-6 w-6 shrink-0 items-center justify-center",
+          active ? "text-accent" : "text-ink-faint",
+        )}
+      >
         {icon}
       </span>
       {label}
