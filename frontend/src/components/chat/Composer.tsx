@@ -86,7 +86,7 @@ export function Composer({
           Deliberately not `overflow-hidden`. Clipping the card would look
           tidier, but the model picker on the toolbar row opens upward out of
           this box — hiding the overflow hides the entire menu. */}
-      <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-panel shadow-soft transition-colors focus-within:border-accent/60">
+      <div className="mx-auto max-w-3xl rounded-[20px] border border-line bg-panel shadow-soft transition-colors focus-within:border-line-strong">
         <textarea
           ref={textareaRef}
           rows={1}
@@ -116,7 +116,7 @@ export function Composer({
               type="button"
               onClick={onStop}
               disabled={stopping}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-raised px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:text-ink-faint disabled:hover:border-line disabled:hover:bg-raised"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-raised px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:text-ink-faint disabled:hover:border-line disabled:hover:bg-raised"
             >
               <StopIcon className="h-3.5 w-3.5" />
               {/* The turn is allowed to finish the step it is on, so this can sit
@@ -129,7 +129,7 @@ export function Composer({
               onClick={submit}
               disabled={!value.trim() || disabled}
               aria-label="Send message"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-raised disabled:text-ink-faint disabled:opacity-100"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-canvas shadow-soft transition-transform duration-150 hover:-translate-y-px active:translate-y-0 disabled:cursor-not-allowed disabled:bg-raised disabled:text-ink-faint disabled:shadow-none disabled:hover:translate-y-0"
             >
               <ArrowUpIcon className="h-[18px] w-[18px]" />
             </button>

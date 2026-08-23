@@ -458,7 +458,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           </button>
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <h2 className="truncate text-[14px] font-semibold leading-tight tracking-tight">
+            <h2 className="truncate text-[14px] font-semibold leading-tight tracking-[-0.02em]">
               {session.title}
             </h2>
             {/* The Durable Object id, as a chip. It is the thing you quote when
@@ -470,7 +470,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 id is on the tooltip and one click away in the URL. */}
             <code
               title={`Durable Object ${session.id}`}
-              className="hidden min-w-0 shrink truncate rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-faint 2xl:inline-block"
+              className="hidden min-w-0 shrink truncate rounded-full border border-line bg-raised px-2 py-1 font-mono text-[10.5px] leading-none text-ink-faint 2xl:inline-block"
             >
               {session.id.slice(0, 8)}
             </code>
@@ -492,9 +492,9 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               aria-label="Toggle agent panel"
               title="Files, memory, skills, and agents"
               className={classNames(
-                "inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
+                "inline-flex h-9 w-9 items-center justify-center rounded-[11px] transition-colors",
                 rail === true
-                  ? "bg-raised text-ink"
+                  ? "bg-panel text-ink shadow-soft ring-1 ring-line"
                   : "text-ink-soft hover:bg-hover hover:text-ink",
               )}
             >
