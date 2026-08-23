@@ -33,12 +33,12 @@ export function FileTree({
   const nodes = useMemo(() => buildTree(files), [files]);
 
   return (
-    <ul className="py-1">
+    <ul className="space-y-px px-1.5 py-2">
       {nodes.map((node) =>
         node.kind === "directory" ? (
           <li
             key={node.path}
-            className="flex items-center gap-1.5 px-2 py-1 text-ink-faint"
+            className="mt-1.5 flex items-center gap-1.5 py-1 pr-2 text-ink-faint first:mt-0"
             style={{ paddingLeft: `${node.depth * 12 + 8}px` }}
           >
             <FolderIcon className="h-3.5 w-3.5 shrink-0" />
@@ -51,9 +51,9 @@ export function FileTree({
               onClick={() => onSelect(node.path)}
               style={{ paddingLeft: `${node.depth * 12 + 8}px` }}
               className={classNames(
-                "flex w-full items-center gap-1.5 py-1 pr-2 text-left transition-colors",
+                "flex w-full items-center gap-1.5 rounded-[9px] py-1 pr-2 text-left transition-colors",
                 node.path === activePath
-                  ? "bg-raised text-ink"
+                  ? "bg-panel text-ink shadow-soft ring-1 ring-line"
                   : "text-ink-soft hover:bg-hover hover:text-ink",
               )}
             >

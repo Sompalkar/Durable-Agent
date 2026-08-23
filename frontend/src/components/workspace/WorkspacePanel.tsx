@@ -11,7 +11,6 @@ import { formatBytes } from "@/lib/format";
 import type { RepoState } from "@/lib/useRepo";
 import type { WorkspaceState } from "@/lib/useWorkspace";
 import { RepoStrip } from "@/components/github/RepoStrip";
-import { IconButton } from "@/components/ui/Button";
 import { EmptyState, ErrorBanner } from "@/components/ui/Feedback";
 import { DatabaseIcon, FolderIcon, RefreshIcon } from "@/components/ui/icons";
 import { FileTree } from "./FileTree";
@@ -35,24 +34,43 @@ export function WorkspacePanel({
       {/* When a repository is attached the workspace *is* the repository, so
           this belongs here rather than in a tab of its own. */}
       <RepoStrip sessionId={sessionId} repo={repo} onTaskReady={onTaskReady} />
-      <header className="flex items-center gap-2 border-b border-line px-3 py-3">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/12 text-accent">
-          <DatabaseIcon className="h-3.5 w-3.5" />
+      <header className="flex items-center gap-2.5 border-b border-line px-3 py-3">
+        {/* The same soft tile the front door puts on every card. */}
+        <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-raised text-accent">
+          <DatabaseIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[13px] font-semibold tracking-tight">Workspace</h2>
-          <p className="truncate text-[12px] text-ink-faint">
-            {stats
-              ? `${stats.fileCount} file${stats.fileCount === 1 ? "" : "s"} · ${formatBytes(stats.totalBytes)} · ${stats.revisionCount} revision${stats.revisionCount === 1 ? "" : "s"}`
-              : "Reading SQLite…"}
-          </p>
+          <h2 className="text-[13.5px] font-semibold tracking-[-0.02em]">
+            Workspace
+          </h2>
+          {stats ? (
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {[
+                `${stats.fileCount} file${stats.fileCount === 1 ? "" : "s"}`,
+                formatBytes(stats.totalBytes),
+                `${stats.revisionCount} revision${stats.revisionCount === 1 ? "" : "s"}`,
+              ].map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-full bg-raised px-2 py-0.5 font-mono text-[10.5px] leading-none text-ink-faint"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="truncate text-[12px] text-ink-faint">Reading SQLite…</p>
+          )}
         </div>
-        <IconButton
-          label="Refresh workspace"
+        <button
+          type="button"
+          aria-label="Refresh workspace"
+          title="Refresh workspace"
           onClick={workspace.refresh}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-line bg-panel text-ink-faint shadow-soft transition-colors hover:border-line-strong hover:text-ink"
         >
           <RefreshIcon className="h-4 w-4" />
-        </IconButton>
+        </button>
       </header>
 
       {workspace.error ? (

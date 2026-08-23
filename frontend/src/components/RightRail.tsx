@@ -141,7 +141,7 @@ export function RightRail({
         the one you need named is the one you are looking at, and the rest stay
         as icons with a tooltip and an accessible name.
       */}
-      <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-1.5">
+      <div className="flex shrink-0 items-center gap-1 border-b border-line bg-sidebar px-2 py-2">
         <nav
           role="tablist"
           aria-label="Agent state"
@@ -159,10 +159,10 @@ export function RightRail({
                 title={label}
                 onClick={() => onTabChange(id)}
                 className={classNames(
-                  "flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2",
+                  "flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] px-2.5",
                   "text-[12.5px] font-medium transition-colors",
                   selected
-                    ? "bg-raised text-ink"
+                    ? "bg-panel text-ink shadow-soft ring-1 ring-line"
                     : "text-ink-faint hover:bg-hover hover:text-ink-soft",
                 )}
               >
@@ -171,8 +171,10 @@ export function RightRail({
                 {counts[id] > 0 ? (
                   <span
                     className={classNames(
-                      "font-mono text-[10.5px] leading-none",
-                      selected ? "text-ink-soft" : "text-ink-faint",
+                      "rounded-full px-1.5 py-0.5 font-mono text-[10.5px] leading-none",
+                      selected
+                        ? "bg-raised text-ink-soft"
+                        : "text-ink-faint",
                     )}
                   >
                     {counts[id]}
@@ -188,7 +190,7 @@ export function RightRail({
             onClick={onClose}
             aria-label="Close agent panel"
             title="Close panel"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-hover hover:text-ink"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-ink-faint transition-colors hover:bg-hover hover:text-ink"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
