@@ -39,8 +39,19 @@ export function RepoStrip({
   if (!repo.repo) {
     return (
       <>
-        <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-          <p className="min-w-0 flex-1 truncate text-[12px] text-ink-faint">
+        <div className="flex items-center gap-2.5 border-b border-line bg-sidebar px-3 py-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-raised text-ink-faint">
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
+              <path
+                d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.2 1.5h4.8A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <p className="min-w-0 flex-1 truncate text-[12.5px] text-ink-soft">
             Working from scratch
           </p>
           <Button size="sm" onClick={() => setAttaching(true)}>
